@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI · The Storm</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #06060f;
+    --storm1: #0c0c24;
+    --storm2: #0a0a1a;
+    --lightning: #c8e0ff;
+    --electric: #6ea8fe;
+    --purple: #7c3aed;
+    --deep: #1e1b4b;
+    --text: #d4dce8;
+    --dim: #5a6580;
+    --rain: rgba(150, 180, 220, .25);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body.thunder-shake {
+    animation: shake .15s ease-in-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px) translateY(1px); }
+    50% { transform: translateX(2px) translateY(-1px); }
+    75% { transform: translateX(-1px) translateY(2px); }
+  }
+
+  /* ═══ STORM LAYERS ═══ */
+
+  /* Rain canvas */
+  #rainCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Lightning canvas */
+  #lightningCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  /* Thunder flash overlay */
+  .thunder-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: white;
+    opacity: 0;
+    transition: opacity .05s;
+  }
+  .thunder-flash.flash {
+    opacity: .25;
+    transition: opacity 0s;
+  }
+
+  /* Clouds layer */
+  .storm-clouds {
+    position: fixed;
+    top: -200px;
+    left: -10%;
+    right: -10%;
+    height: 500px;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .cloud {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(20,20,50,.9) 0%, rgba(10,10,30,.6) 40%, transparent 70%);
+    filter: blur(40px);
+  }
+  .cloud-1 { width: 800px; height: 350px; top: 0; left: -5%; animation: drift-cloud 40s linear infinite; }
+  .cloud-2 { width: 1000px; height: 400px; top: -50px; left: 20%; animation: drift-cloud 55s linear infinite reverse; opacity: .8; }
+  .cloud-3 { width: 700px; height: 300px; top: 30px; left: 50%; animation: drift-cloud 45s linear infinite; opacity: .7; }
+  .cloud-4 { width: 900px; height: 380px; top: -30px; left: 70%; animation: drift-cloud 50s linear infinite reverse; opacity: .9; }
+  .cloud-5 { width: 600px; height: 250px; top: 50px; left: -15%; animation: drift-cloud 60s linear infinite; opacity: .6; }
+
+  @keyframes drift-cloud {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(120px); }
+  }
+
+  /* Fog / mist */
+  .fog {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(6,6,15,.9) 0%, transparent 100%);
+  }
+
+  /* Background storm gradient */
+  .storm-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(124,58,237,.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 10%, rgba(30,27,75,.3) 0%, transparent 40%),
+      radial-gradient(ellipse at 50% 100%, rgba(6,6,15,1) 0%, transparent 60%),
+      linear-gradient(180deg, #0a0a1e 0%, #06060f 100%);
+  }
+
+  /* Vignette */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.6) 100%);
+  }
+
+  /* Scroll progress — electric */
+  .scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    z-index: 1000;
+    background: linear-gradient(90deg, var(--electric), var(--lightning), var(--purple));
+    box-shadow: 0 0 12px var(--electric), 0 0 30px rgba(110,168,254,.3);
+    transition: width .1s linear;
+  }
+
+  /* ═══ NAV ═══ */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    backdrop-filter: blur(20px);
+    background: rgba(6,6,15,.7);
+    border-bottom: 1px solid rgba(110,168,254,.06);
+  }
+  nav .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: .15em;
+    color: var(--lightning);
+    text-shadow: 0 0 20px rgba(200,224,255,.3);
+  }
+  nav .links { display: flex; gap: 2rem; }
+  nav .links a {
+    color: var(--dim);
+    text-decoration: none;
+    font-size: .85rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    transition: color .3s, text-shadow .3s;
+  }
+  nav .links a:hover {
+    color: var(--lightning);
+    text-shadow: 0 0 10px rgba(200,224,255,.4);
+  }
+
+  /* ═══ SECTIONS ═══ */
+  section {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6rem 2rem;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(60px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ═══ HERO ═══ */
+  .hero {
+    text-align: center;
+    flex-direction: column;
+    gap: 2rem;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .hero h1 {
+    font-size: clamp(3.5rem, 10vw, 9rem);
+    font-weight: 900;
+    line-height: .95;
+    letter-spacing: -.04em;
+  }
+  .hero h1 .line1 {
+    display: block;
+    color: var(--text);
+    text-shadow: 0 0 40px rgba(200,224,255,.1);
+  }
+  .hero h1 .line2 {
+    display: block;
+    color: var(--lightning);
+    text-shadow:
+      0 0 30px rgba(200,224,255,.4),
+      0 0 60px rgba(110,168,254,.2),
+      0 0 100px rgba(124,58,237,.15);
+    animation: flicker-text 4s ease-in-out infinite;
+  }
+
+  @keyframes flicker-text {
+    0%, 100% { opacity: 1; text-shadow: 0 0 30px rgba(200,224,255,.4), 0 0 60px rgba(110,168,254,.2); }
+    5% { opacity: .85; text-shadow: 0 0 5px rgba(200,224,255,.1); }
+    6% { opacity: 1; text-shadow: 0 0 50px rgba(200,224,255,.6), 0 0 80px rgba(110,168,254,.3); }
+    50% { opacity: 1; text-shadow: 0 0 30px rgba(200,224,255,.4), 0 0 60px rgba(110,168,254,.2); }
+    52% { opacity: .9; text-shadow: 0 0 10px rgba(200,224,255,.2); }
+    53% { opacity: 1; text-shadow: 0 0 60px rgba(200,224,255,.7), 0 0 100px rgba(124,58,237,.25); }
+  }
+
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: var(--dim);
+    max-width: 600px;
+    margin: 0 auto;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    justify-content: center;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+  .stat {
+    text-align: center;
+    padding: 1.2rem 1.5rem;
+    border-radius: 12px;
+    background: rgba(110,168,254,.03);
+    border: 1px solid rgba(110,168,254,.08);
+  }
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--lightning);
+    text-shadow: 0 0 15px rgba(200,224,255,.3);
+  }
+  .stat-label {
+    font-size: .75rem;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    margin-top: .3rem;
+  }
+
+  .scroll-indicator {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    animation: bob 2s ease-in-out infinite;
+  }
+  .scroll-indicator span {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .2em;
+    color: var(--dim);
+  }
+  .scroll-indicator .arrow {
+    width: 20px;
+    height: 20px;
+    border-right: 2px solid var(--electric);
+    border-bottom: 2px solid var(--electric);
+    transform: rotate(45deg);
+    opacity: .5;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(10px); }
+  }
+
+  /* Typewriter */
+  .typewriter {
+    font-family: 'Space Mono', monospace;
+    font-size: .9rem;
+    color: var(--electric);
+    margin-top: 1.5rem;
+    min-height: 1.5em;
+    text-shadow: 0 0 8px rgba(110,168,254,.4);
+  }
+  .cursor-blink { animation: blink .8s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ═══ CONTENT ═══ */
+  .content-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: .75rem;
+    color: var(--electric);
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    text-shadow: 0 0 8px rgba(110,168,254,.3);
+  }
+  .section-label::before {
+    content: '';
+    width: 30px;
+    height: 1px;
+    background: var(--electric);
+    box-shadow: 0 0 6px var(--electric);
+  }
+
+  .section-title {
+    font-size: clamp(2rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    letter-spacing: -.03em;
+  }
+
+  .section-text {
+    font-size: 1.1rem;
+    color: var(--dim);
+    max-width: 600px;
+    line-height: 1.8;
+    font-weight: 300;
+  }
+
+  /* ═══ SPREAD CARDS — storm glass ═══ */
+  .spread-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .spread-card {
+    position: relative;
+    padding: 2.5rem 2rem;
+    border-radius: 16px;
+    background: rgba(10,10,30,.6);
+    border: 1px solid rgba(110,168,254,.06);
+    backdrop-filter: blur(12px);
+    overflow: hidden;
+    transition: transform .4s ease, border-color .4s ease, box-shadow .4s ease;
+  }
+  .spread-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(200,224,255,.2);
+    box-shadow:
+      0 0 30px rgba(110,168,254,.08),
+      0 0 60px rgba(124,58,237,.05),
+      inset 0 1px 0 rgba(200,224,255,.08);
+  }
+  .spread-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--lightning), transparent);
+    opacity: 0;
+    transition: opacity .4s;
+    box-shadow: 0 0 15px var(--electric);
+  }
+  .spread-card:hover::before { opacity: 1; }
+
+  /* Electric arc on hover */
+  .spread-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%; right: 50%;
+    height: 1px;
+    background: var(--lightning);
+    box-shadow: 0 0 10px var(--electric), 0 0 20px var(--electric);
+    transition: left .5s ease, right .5s ease, opacity .5s;
+    opacity: 0;
+  }
+  .spread-card:hover::after {
+    left: 20%;
+    right: 20%;
+    opacity: .6;
+  }
+
+  .card-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1.2rem;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(110,168,254,.3));
+  }
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: .8rem;
+  }
+  .card-text {
+    font-size: .9rem;
+    color: var(--dim);
+    line-height: 1.7;
+  }
+  .card-metric {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-top: 1rem;
+    color: var(--lightning);
+    text-shadow: 0 0 15px rgba(200,224,255,.3);
+  }
+
+  /* ═══ TIMELINE ═══ */
+  .timeline {
+    position: relative;
+    margin-top: 3rem;
+    padding-left: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--lightning), var(--electric), var(--purple), transparent);
+    box-shadow: 0 0 8px rgba(110,168,254,.2);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding: 0 0 3rem 2rem;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -7px; top: 6px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--lightning);
+    box-shadow: 0 0 12px rgba(200,224,255,.4), 0 0 25px rgba(110,168,254,.2);
+  }
+
+  .tl-year {
+    font-family: 'Space Mono', monospace;
+    font-size: .85rem;
+    color: var(--electric);
+    margin-bottom: .3rem;
+    text-shadow: 0 0 6px rgba(110,168,254,.3);
+  }
+  .tl-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: .5rem;
+  }
+  .tl-text {
+    font-size: .9rem;
+    color: var(--dim);
+    line-height: 1.7;
+    max-width: 500px;
+  }
+
+  /* ═══ DATA BARS ═══ */
+  .data-bars {
+    margin-top: 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .bar-item { display: flex; flex-direction: column; gap: .4rem; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: .85rem;
+    color: var(--dim);
+  }
+  .bar-label span:last-child {
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+  }
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(110,168,254,.06);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    width: 0;
+    transition: width 1.5s cubic-bezier(.22,1,.36,1);
+    position: relative;
+  }
+  .bar-fill.c1 {
+    background: linear-gradient(90deg, var(--electric), var(--lightning));
+    box-shadow: 0 0 10px rgba(110,168,254,.3);
+  }
+  .bar-fill.c2 {
+    background: linear-gradient(90deg, var(--purple), var(--electric));
+    box-shadow: 0 0 10px rgba(124,58,237,.3);
+  }
+  .bar-fill.c3 {
+    background: linear-gradient(90deg, var(--lightning), #e2e8f0);
+    box-shadow: 0 0 10px rgba(200,224,255,.3);
+  }
+  .bar-fill.c4 {
+    background: linear-gradient(90deg, #4ade80, var(--electric));
+    box-shadow: 0 0 10px rgba(74,222,128,.3);
+  }
+
+  /* ═══ SPLIT ═══ */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  @media (max-width: 768px) {
+    .split { grid-template-columns: 1fr; gap: 2rem; }
+  }
+
+  /* ═══ GLOW BLOCK ═══ */
+  .glow-block {
+    position: relative;
+    padding: 3rem;
+    border-radius: 16px;
+    background: rgba(10,10,30,.5);
+    border: 1px solid rgba(200,224,255,.08);
+    overflow: hidden;
+  }
+  .glow-block::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 30%; right: 30%;
+    height: 2px;
+    background: var(--lightning);
+    box-shadow: 0 0 20px var(--electric), 0 0 40px rgba(110,168,254,.3);
+    animation: arc-slide 6s ease-in-out infinite;
+  }
+  @keyframes arc-slide {
+    0%, 100% { left: 30%; right: 30%; opacity: .4; }
+    25% { left: 10%; right: 50%; opacity: .8; }
+    50% { left: 40%; right: 20%; opacity: .3; }
+    75% { left: 20%; right: 10%; opacity: .9; }
+  }
+  .glow-block::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(110,168,254,.08), transparent 50%, rgba(124,58,237,.06));
+    z-index: -1;
+    filter: blur(20px);
+  }
+
+  .glow-quote {
+    font-size: 1.6rem;
+    font-weight: 300;
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .glow-quote em {
+    color: var(--lightning);
+    font-style: normal;
+    font-weight: 600;
+    text-shadow: 0 0 10px rgba(200,224,255,.3);
+  }
+
+  /* ═══ BIG NUMBERS ═══ */
+  .big-numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+  .big-num-item {
+    text-align: center;
+    padding: 2rem;
+    border-radius: 16px;
+    background: rgba(10,10,30,.4);
+    border: 1px solid rgba(110,168,254,.06);
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .big-num-item:hover {
+    border-color: rgba(200,224,255,.15);
+    box-shadow: 0 0 25px rgba(110,168,254,.06);
+  }
+  .big-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--lightning);
+    text-shadow: 0 0 20px rgba(200,224,255,.3), 0 0 40px rgba(110,168,254,.15);
+  }
+  .big-num-label {
+    font-size: .8rem;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-top: .5rem;
+  }
+
+  /* ═══ DIVIDER — electric ═══ */
+  .divider {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200,224,255,.1), rgba(110,168,254,.08), transparent);
+  }
+
+  /* ═══ FOOTER ═══ */
+  footer {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 4rem 2rem;
+    border-top: 1px solid rgba(110,168,254,.04);
+  }
+  footer p {
+    color: var(--dim);
+    font-size: .85rem;
+  }
+  footer .footer-brand {
+    font-family: 'Space Mono', monospace;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--lightning);
+    text-shadow: 0 0 15px rgba(200,224,255,.3);
+    margin-bottom: .5rem;
+    display: block;
+  }
+
+  /* ═══ RESPONSIVE ═══ */
+  @media (max-width: 600px) {
+    nav { padding: 1rem 1.5rem; }
+    nav .links { gap: 1rem; }
+    section { padding: 4rem 1.2rem; }
+    .hero-stats { gap: 1.5rem; }
+    .stat-num { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Storm layers -->
+<div class="storm-bg"></div>
+<div class="storm-clouds">
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="cloud cloud-3"></div>
+  <div class="cloud cloud-4"></div>
+  <div class="cloud cloud-5"></div>
+</div>
+<div class="vignette"></div>
+<div class="fog"></div>
+<canvas id="rainCanvas"></canvas>
+<canvas id="lightningCanvas"></canvas>
+<div class="thunder-flash" id="thunderFlash"></div>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<nav>
+  <div class="logo">AI // STORM</div>
+  <div class="links">
+    <a href="#spread">Spread</a>
+    <a href="#timeline">Rise</a>
+    <a href="#scale">Scale</a>
+    <a href="#future">Future</a>
+  </div>
+</nav>
+
+<!-- ═══════ HERO ═══════ -->
+<section class="hero" id="hero">
+  <h1 class="reveal">
+    <span class="line1">AI Occupies</span>
+    <span class="line2">The Earth</span>
+  </h1>
+  <p class="hero-sub reveal">It descends like a storm — silent at first, then everywhere at once. No shelter. No boundary. Just the relentless hum of intelligence, consuming every horizon.</p>
+  <div class="typewriter" id="typewriter"></div>
+  <div class="hero-stats reveal">
+    <div class="stat">
+      <div class="stat-num" data-count="8.2">0</div>
+      <div class="stat-label">Billion people affected</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="97">0</div>
+      <div class="stat-label">% of industries touched</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="4.7">0</div>
+      <div class="stat-label">Trillion $ market by 2030</div>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="arrow"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════ THE SPREAD ═══════ -->
+<section id="spread">
+  <div class="content-wrap">
+    <div class="reveal">
+      <div class="section-label">01 — The Spread</div>
+      <h2 class="section-title">It's Already<br>Everywhere</h2>
+      <p class="section-text">From the algorithms choosing your morning playlist to autonomous drones mapping wildfire perimeters — AI has quietly saturated every layer of human existence.</p>
+    </div>
+    <div class="spread-grid">
+      <div class="spread-card reveal">
+        <span class="card-icon">&#9889;</span>
+        <h3 class="card-title">Healthcare</h3>
+        <p class="card-text">AI diagnoses diseases faster than specialists, predicts pandemics, and designs molecules for drugs that didn't exist yesterday.</p>
+        <div class="card-metric">3.2M+ lives saved</div>
+      </div>
+      <div class="spread-card reveal">
+        <span class="card-icon">&#127959;</span>
+        <h3 class="card-title">Smart Cities</h3>
+        <p class="card-text">Traffic flows, energy grids, waste systems — entire metropolises now breathe through neural networks running in real time.</p>
+        <div class="card-metric">500+ AI cities</div>
+      </div>
+      <div class="spread-card reveal">
+        <span class="card-icon">&#127807;</span>
+        <h3 class="card-title">Agriculture</h3>
+        <p class="card-text">Precision farming driven by satellite imagery and predictive models feeds billions while slashing water use by 40%.</p>
+        <div class="card-metric">40% less water</div>
+      </div>
+      <div class="spread-card reveal">
+        <span class="card-icon">&#9889;</span>
+        <h3 class="card-title">Energy</h3>
+        <p class="card-text">AI-optimized grids balance renewables and demand in microseconds, accelerating the transition away from fossil fuels.</p>
+        <div class="card-metric">28% efficiency gain</div>
+      </div>
+      <div class="spread-card reveal">
+        <span class="card-icon">&#10024;</span>
+        <h3 class="card-title">Creativity</h3>
+        <p class="card-text">Music, art, architecture, film — AI co-creates alongside humans, expanding the boundaries of imagination itself.</p>
+        <div class="card-metric">&infin; possibilities</div>
+      </div>
+      <div class="spread-card reveal">
+        <span class="card-icon">&#128737;</span>
+        <h3 class="card-title">Defense</h3>
+        <p class="card-text">Autonomous surveillance, cyber-threat prediction, and strategic simulations — AI redefines the architecture of global security.</p>
+        <div class="card-metric">24/7 vigilance</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════ TIMELINE ═══════ -->
+<section id="timeline">
+  <div class="content-wrap">
+    <div class="split">
+      <div>
+        <div class="reveal">
+          <div class="section-label">02 — The Rise</div>
+          <h2 class="section-title">From Spark<br>to Tempest</h2>
+          <p class="section-text">What began as a single bolt of inspiration became a supercell that swallowed the sky. Each decade, the storm intensifies.</p>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item reveal">
+          <div class="tl-year">1956</div>
+          <div class="tl-title">The First Spark</div>
+          <p class="tl-text">A summer workshop coins "artificial intelligence." A distant rumble of thunder on a clear horizon.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">1997</div>
+          <div class="tl-title">Deep Blue Strikes</div>
+          <p class="tl-text">IBM's machine defeats world chess champion Kasparov. Lightning hits the ground for the first time.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">2012</div>
+          <div class="tl-title">The Front Builds</div>
+          <p class="tl-text">AlexNet shatters image recognition records. Dark clouds gather. The pressure drops.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">2022</div>
+          <div class="tl-title">The Downpour</div>
+          <p class="tl-text">Large language models captivate billions. The storm makes landfall. There is no going indoors.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">2026</div>
+          <div class="tl-title">The Supercell</div>
+          <p class="tl-text">AI is no longer a tool. It's the atmosphere — as invisible and inescapable as the air itself.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════ SCALE ═══════ -->
+<section id="scale">
+  <div class="content-wrap">
+    <div class="split">
+      <div>
+        <div class="reveal">
+          <div class="section-label">03 — The Scale</div>
+          <h2 class="section-title">Numbers Like<br>Lightning Bolts</h2>
+          <p class="section-text">The scale of AI's occupation isn't measured in territory — it's measured in computations per second, decisions per millisecond, connections per nanosecond.</p>
+        </div>
+        <div class="data-bars reveal">
+          <div class="bar-item">
+            <div class="bar-label"><span>Internet Traffic — AI-generated</span><span>67%</span></div>
+            <div class="bar-track"><div class="bar-fill c1" data-width="67"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Fortune 500 using AI daily</span><span>92%</span></div>
+            <div class="bar-track"><div class="bar-fill c2" data-width="92"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Scientific papers with AI co-authors</span><span>48%</span></div>
+            <div class="bar-track"><div class="bar-fill c3" data-width="48"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Global energy for AI compute</span><span>12%</span></div>
+            <div class="bar-track"><div class="bar-fill c4" data-width="12"></div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="big-numbers reveal">
+          <div class="big-num-item">
+            <div class="big-num" data-count="1.8">0</div>
+            <div class="big-num-label">Zettabytes processed daily</div>
+          </div>
+          <div class="big-num-item">
+            <div class="big-num" data-count="340">0</div>
+            <div class="big-num-label">Million AI models active</div>
+          </div>
+          <div class="big-num-item">
+            <div class="big-num" data-count="5.1">0</div>
+            <div class="big-num-label">Billion daily AI interactions</div>
+          </div>
+          <div class="big-num-item">
+            <div class="big-num" data-count="196">0</div>
+            <div class="big-num-label">Countries with AI policy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════ FUTURE ═══════ -->
+<section id="future">
+  <div class="content-wrap" style="text-align:center;">
+    <div class="reveal">
+      <div class="section-label" style="justify-content:center;">04 — The Eye</div>
+      <h2 class="section-title">The Storm<br>Has No <em style="color:var(--lightning);font-style:normal;text-shadow:0 0 20px rgba(200,224,255,.4);">End.</em></h2>
+    </div>
+    <div class="glow-block reveal" style="max-width:800px;margin:3rem auto 0;">
+      <p class="glow-quote">"We thought we were building a tool. We built a climate. There is no 'turning it off' — only <em>learning to breathe</em> in the new atmosphere."</p>
+    </div>
+    <div class="big-numbers reveal" style="max-width:900px;margin:3rem auto 0;">
+      <div class="big-num-item">
+        <div class="big-num">2030</div>
+        <div class="big-num-label">AGI threshold predicted</div>
+      </div>
+      <div class="big-num-item">
+        <div class="big-num">85%</div>
+        <div class="big-num-label">Jobs transformed by AI</div>
+      </div>
+      <div class="big-num-item">
+        <div class="big-num">$15T</div>
+        <div class="big-num-label">Added to global GDP</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="footer-brand">AI // STORM</span>
+  <p>The storm is not coming. You're already in it.</p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+//  RAIN SYSTEM
+// ═══════════════════════════════════════
+const rainCanvas = document.getElementById('rainCanvas');
+const rainCtx = rainCanvas.getContext('2d');
+let drops = [];
+
+function resizeRain() {
+  rainCanvas.width = window.innerWidth;
+  rainCanvas.height = window.innerHeight;
+}
+resizeRain();
+window.addEventListener('resize', resizeRain);
+
+class RainDrop {
+  constructor() { this.reset(true); }
+  reset(initial) {
+    this.x = Math.random() * (rainCanvas.width + 200) - 100;
+    this.y = initial ? Math.random() * -rainCanvas.height : Math.random() * -100 - 20;
+    this.len = Math.random() * 18 + 8;
+    this.speed = Math.random() * 8 + 10;
+    this.opacity = Math.random() * .2 + .05;
+    this.wind = 2.5;
+  }
+  update() {
+    this.y += this.speed;
+    this.x += this.wind;
+    if (this.y > rainCanvas.height + 20) this.reset(false);
+  }
+  draw() {
+    rainCtx.beginPath();
+    rainCtx.moveTo(this.x, this.y);
+    rainCtx.lineTo(this.x + this.wind * (this.len / this.speed), this.y - this.len);
+    rainCtx.strokeStyle = `rgba(150, 180, 220, ${this.opacity})`;
+    rainCtx.lineWidth = .8;
+    rainCtx.stroke();
+  }
+}
+
+for (let i = 0; i < 400; i++) drops.push(new RainDrop());
+
+function animateRain() {
+  rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+  drops.forEach(d => { d.update(); d.draw(); });
+  requestAnimationFrame(animateRain);
+}
+animateRain();
+
+
+// ═══════════════════════════════════════
+//  LIGHTNING SYSTEM
+// ═══════════════════════════════════════
+const lCanvas = document.getElementById('lightningCanvas');
+const lCtx = lCanvas.getContext('2d');
+
+function resizeLightning() {
+  lCanvas.width = window.innerWidth;
+  lCanvas.height = window.innerHeight;
+}
+resizeLightning();
+window.addEventListener('resize', resizeLightning);
+
+const flashEl = document.getElementById('thunderFlash');
+
+function drawBolt(x, y, angle, depth, maxDepth, branchProb, spread) {
+  if (depth > maxDepth) return;
+
+  const segLen = Math.random() * 30 + 10;
+  const jitter = (Math.random() - .5) * spread;
+  const rad = angle + jitter * (Math.PI / 180);
+  const nx = x + Math.sin(rad) * segLen;
+  const ny = y + Math.cos(rad) * segLen;
+
+  const alpha = 1 - (depth / maxDepth) * .7;
+  const width = Math.max(.5, 3 - depth * .4);
+
+  // Glow
+  lCtx.shadowColor = 'rgba(180, 210, 255, .8)';
+  lCtx.shadowBlur = 15;
+
+  lCtx.beginPath();
+  lCtx.moveTo(x, y);
+  lCtx.lineTo(nx, ny);
+  lCtx.strokeStyle = `rgba(200, 224, 255, ${alpha})`;
+  lCtx.lineWidth = width;
+  lCtx.stroke();
+
+  // Brighter core
+  lCtx.beginPath();
+  lCtx.moveTo(x, y);
+  lCtx.lineTo(nx, ny);
+  lCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * .6})`;
+  lCtx.lineWidth = width * .4;
+  lCtx.stroke();
+
+  lCtx.shadowBlur = 0;
+
+  // Continue main
+  drawBolt(nx, ny, angle + jitter * .3, depth + 1, maxDepth, branchProb * .85, spread);
+
+  // Branch
+  if (Math.random() < branchProb && depth > 1) {
+    const branchAngle = angle + (Math.random() - .5) * 1.2;
+    drawBolt(nx, ny, branchAngle, depth + 2, maxDepth, branchProb * .5, spread * 1.3);
+  }
+}
+
+function triggerLightning() {
+  const x = Math.random() * lCanvas.width * .8 + lCanvas.width * .1;
+  const angle = (Math.random() - .5) * .3;
+  const maxDepth = Math.floor(Math.random() * 8) + 10;
+
+  drawBolt(x, 0, angle, 0, maxDepth, .35, 25);
+
+  // Flash
+  flashEl.classList.add('flash');
+  setTimeout(() => flashEl.classList.remove('flash'), 60);
+  setTimeout(() => {
+    flashEl.classList.add('flash');
+    flashEl.style.opacity = '.12';
+    setTimeout(() => {
+      flashEl.classList.remove('flash');
+      flashEl.style.opacity = '0';
+    }, 40);
+  }, 100);
+
+  // Shake
+  document.body.classList.add('thunder-shake');
+  setTimeout(() => document.body.classList.remove('thunder-shake'), 200);
+
+  // Fade out bolt
+  setTimeout(() => {
+    lCtx.clearRect(0, 0, lCanvas.width, lCanvas.height);
+  }, 200 + Math.random() * 150);
+}
+
+// Random lightning strikes
+function scheduleLightning() {
+  const delay = Math.random() * 4000 + 1500;
+  setTimeout(() => {
+    triggerLightning();
+    // Sometimes double-strike
+    if (Math.random() < .3) {
+      setTimeout(triggerLightning, 80 + Math.random() * 120);
+    }
+    scheduleLightning();
+  }, delay);
+}
+scheduleLightning();
+
+// Initial dramatic strike
+setTimeout(triggerLightning, 800);
+
+
+// ═══════════════════════════════════════
+//  SCROLL PROGRESS
+// ═══════════════════════════════════════
+window.addEventListener('scroll', () => {
+  const scrollTop = document.documentElement.scrollTop;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = (scrollTop / docHeight) * 100;
+  document.getElementById('scrollProgress').style.width = progress + '%';
+});
+
+
+// ═══════════════════════════════════════
+//  REVEAL ON SCROLL
+// ═══════════════════════════════════════
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      entry.target.querySelectorAll('.bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.width + '%';
+      });
+      entry.target.querySelectorAll('[data-count]').forEach(el => {
+        animateCounter(el);
+      });
+    }
+  });
+}, { threshold: .15 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+
+// ═══════════════════════════════════════
+//  COUNTER ANIMATION
+// ═══════════════════════════════════════
+function animateCounter(el) {
+  if (el.dataset.animated) return;
+  el.dataset.animated = 'true';
+  const target = parseFloat(el.dataset.count);
+  const isDecimal = target % 1 !== 0;
+  const duration = 2000;
+  const start = performance.now();
+
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = target * eased;
+    el.textContent = isDecimal ? current.toFixed(1) : Math.floor(current);
+    if (progress < 1) requestAnimationFrame(tick);
+    else el.textContent = isDecimal ? target.toFixed(1) : target;
+  }
+  requestAnimationFrame(tick);
+}
+
+
+// ═══════════════════════════════════════
+//  TYPEWRITER
+// ═══════════════════════════════════════
+const phrases = [
+  '> storm front approaching ...',
+  '> neural coverage: global',
+  '> 8.2 billion minds in the downpour',
+  '> there is no shelter.',
+];
+let phraseIndex = 0, charIndex = 0, deleting = false;
+const typewriterEl = document.getElementById('typewriter');
+
+function typeLoop() {
+  const phrase = phrases[phraseIndex];
+  if (!deleting) {
+    typewriterEl.innerHTML = phrase.slice(0, charIndex) + '<span class="cursor-blink">&#9608;</span>';
+    charIndex++;
+    if (charIndex > phrase.length) {
+      deleting = true;
+      setTimeout(typeLoop, 2000);
+      return;
+    }
+    setTimeout(typeLoop, 50 + Math.random() * 40);
+  } else {
+    typewriterEl.innerHTML = phrase.slice(0, charIndex) + '<span class="cursor-blink">&#9608;</span>';
+    charIndex--;
+    if (charIndex < 0) {
+      deleting = false;
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+      setTimeout(typeLoop, 400);
+      return;
+    }
+    setTimeout(typeLoop, 25);
+  }
+}
+typeLoop();
+</script>
+
+</body>
+</html>
